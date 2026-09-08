@@ -33,8 +33,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # GitHub Pages serves this site from /<repo-name>/, not from the domain
+      # root, so every asset URL the build emits must carry that prefix or the
+      # browser requests them from the wrong path and the page loads blank.
       - name: Build
-        run: npm run build
+        run: npx vite build --base=/${{ github.event.repository.name }}/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
