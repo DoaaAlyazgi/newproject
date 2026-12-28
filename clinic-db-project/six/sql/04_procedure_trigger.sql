@@ -20,7 +20,7 @@ EXEC BookAppointment 14, 6, '2027-01-10', '10:00';
 EXEC BookAppointment 2, 6, '2027-01-10', '10:15';
 GO
 
--- Trigger: reduce stock when a medicine is given
+-- Triggers: reduce stock, and mark an invoice as paid
 
 CREATE TRIGGER trg_Stock ON Prescriptions AFTER INSERT
 AS
@@ -30,9 +30,23 @@ AS
     WHERE MedicineID IN (SELECT MedicineID FROM inserted);
 GO
 
+CREATE TRIGGER trg_Invoice ON Invoices AFTER UPDATE
+AS
+    UPDATE Invoices
+    SET Status = 'Paid'
+    WHERE InvoiceID IN (SELECT InvoiceID FROM inserted WHERE PaymentDate IS NOT NULL);
+GO
+
 -- Test the trigger
 SELECT StockQuantity FROM Medicines WHERE MedicineID = 10;
 INSERT INTO Prescriptions (AppointmentID, MedicineID, Quantity, Dosage)
 VALUES (15, 10, 2, N'قطرة صباحاً ومساءً');
 SELECT StockQuantity FROM Medicines WHERE MedicineID = 10;
+GO
+
+-- Test the invoice trigger
+SELECT Status FROM Invoices WHERE InvoiceID = 8;
+UPDATE Invoices SET PaymentDate = GETDATE(), PaymentMethod = 'Cash'
+WHERE InvoiceID = 8;
+SELECT Status FROM Invoices WHERE InvoiceID = 8;
 GO
