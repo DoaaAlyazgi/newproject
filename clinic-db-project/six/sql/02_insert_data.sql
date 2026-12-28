@@ -1,80 +1,6 @@
-﻿USE master;
-GO
-DROP DATABASE IF EXISTS Clinic6;
-GO
-CREATE DATABASE Clinic6;
-GO
+﻿-- Sample data
+
 USE Clinic6;
-GO
-
-CREATE TABLE Patients (
-    PatientID INT IDENTITY PRIMARY KEY,
-    NationalID CHAR(9) NOT NULL UNIQUE,
-    FirstName NVARCHAR(40) NOT NULL,
-    LastName  NVARCHAR(40) NOT NULL,
-    Gender    CHAR(1) NOT NULL CHECK (Gender IN ('M','F')),
-    BirthDate DATE NOT NULL,
-    Phone     VARCHAR(15) NOT NULL UNIQUE,
-    City      NVARCHAR(40),
-    BloodType VARCHAR(3),
-    RegistrationDate DATE NOT NULL DEFAULT GETDATE()
-);
-
-CREATE TABLE Doctors (
-    DoctorID  INT IDENTITY PRIMARY KEY,
-    FirstName NVARCHAR(40) NOT NULL,
-    LastName  NVARCHAR(40) NOT NULL,
-    Phone     VARCHAR(15) NOT NULL UNIQUE,
-    Email     VARCHAR(100) NOT NULL UNIQUE,
-    Specialty NVARCHAR(60) NOT NULL,
-    Fee       DECIMAL(8,2) NOT NULL CHECK (Fee > 0),
-    HireDate  DATE NOT NULL DEFAULT GETDATE()
-);
-
-CREATE TABLE Appointments (
-    AppointmentID INT IDENTITY PRIMARY KEY,
-    PatientID INT NOT NULL REFERENCES Patients(PatientID) ON UPDATE CASCADE,
-    DoctorID  INT NOT NULL REFERENCES Doctors(DoctorID) ON UPDATE CASCADE,
-    AppointmentDate DATE NOT NULL,
-    StartTime TIME(0) NOT NULL,
-    Status    VARCHAR(10) NOT NULL DEFAULT 'Scheduled'
-              CHECK (Status IN ('Scheduled','Completed','Cancelled')),
-    Reason    NVARCHAR(200),
-    Diagnosis NVARCHAR(200)
-);
-
-CREATE TABLE Medicines (
-    MedicineID    INT IDENTITY PRIMARY KEY,
-    MedicineName  NVARCHAR(80) NOT NULL UNIQUE,
-    UnitPrice     DECIMAL(8,2) NOT NULL CHECK (UnitPrice > 0),
-    StockQuantity INT NOT NULL DEFAULT 0 CHECK (StockQuantity >= 0)
-);
-
-CREATE TABLE Prescriptions (
-    AppointmentID INT NOT NULL
-        REFERENCES Appointments(AppointmentID) ON DELETE CASCADE ON UPDATE CASCADE,
-    MedicineID INT NOT NULL REFERENCES Medicines(MedicineID) ON UPDATE CASCADE,
-    Quantity   INT NOT NULL CHECK (Quantity > 0),
-    Dosage     NVARCHAR(100) NOT NULL,
-    PRIMARY KEY (AppointmentID, MedicineID)
-);
-
-CREATE TABLE Invoices (
-    InvoiceID INT IDENTITY PRIMARY KEY,
-    AppointmentID INT NOT NULL UNIQUE
-        REFERENCES Appointments(AppointmentID) ON UPDATE CASCADE,
-    IssueDate   DATE NOT NULL DEFAULT GETDATE(),
-    TotalAmount DECIMAL(10,2) NOT NULL CHECK (TotalAmount > 0),
-    Status      VARCHAR(10) NOT NULL DEFAULT 'Unpaid' CHECK (Status IN ('Unpaid','Paid'))
-);
-GO
-
-CREATE TRIGGER trg_Stock ON Prescriptions AFTER INSERT
-AS
-    UPDATE Medicines
-    SET StockQuantity = StockQuantity -
-        (SELECT SUM(Quantity) FROM inserted WHERE inserted.MedicineID = Medicines.MedicineID)
-    WHERE MedicineID IN (SELECT MedicineID FROM inserted);
 GO
 
 INSERT INTO Patients (NationalID, FirstName, LastName, Gender, BirthDate, Phone, City, BloodType, RegistrationDate) VALUES
@@ -171,106 +97,24 @@ INSERT INTO Prescriptions (AppointmentID, MedicineID, Quantity, Dosage) VALUES
 (16, 1, 1, N'عند الحرارة'),
 (18, 12, 1, N'عند النوبة');
 
-INSERT INTO Invoices (AppointmentID, IssueDate, TotalAmount, Status) VALUES
-(1, '2026-10-04', 60.00, 'Paid'),
-(2, '2026-10-05', 122.00, 'Paid'),
-(3, '2026-10-06', 90.00, 'Paid'),
-(4, '2026-10-07', 157.00, 'Unpaid'),
-(5, '2026-10-11', 116.00, 'Paid'),
-(6, '2026-10-12', 112.00, 'Paid'),
-(7, '2026-10-13', 174.00, 'Paid'),
-(8, '2026-10-14', 94.00, 'Unpaid'),
-(9, '2026-10-18', 80.00, 'Paid'),
-(10, '2026-10-19', 120.00, 'Paid'),
-(11, '2026-10-25', 120.00, 'Paid'),
-(12, '2026-10-26', 86.00, 'Paid'),
-(13, '2026-11-01', 188.00, 'Unpaid'),
-(14, '2026-11-03', 120.00, 'Paid'),
-(15, '2026-11-08', 90.00, 'Unpaid'),
-(16, '2026-11-10', 109.00, 'Paid'),
-(17, '2026-11-15', 120.00, 'Unpaid'),
-(18, '2026-11-17', 160.00, 'Paid'),
-(20, '2026-11-24', 100.00, 'Paid');
-GO
-
-CREATE VIEW v_Schedule AS
-SELECT d.FirstName AS Doctor, p.FirstName AS Patient, a.AppointmentDate, a.StartTime, a.Status
-FROM Appointments a
-JOIN Doctors d  ON a.DoctorID = d.DoctorID
-JOIN Patients p ON a.PatientID = p.PatientID;
-GO
-
-CREATE VIEW v_Unpaid AS
-SELECT p.FirstName, p.LastName, i.TotalAmount
-FROM Invoices i
-JOIN Appointments a ON i.AppointmentID = a.AppointmentID
-JOIN Patients p ON a.PatientID = p.PatientID
-WHERE i.Status = 'Unpaid';
-GO
-
-CREATE INDEX IX_AppointmentDate ON Appointments (AppointmentDate);
-GO
-
-CREATE PROCEDURE BookAppointment
-    @PatientID INT, @DoctorID INT, @Date DATE, @Time TIME(0)
-AS
-    IF EXISTS (SELECT * FROM Appointments
-               WHERE DoctorID = @DoctorID AND AppointmentDate = @Date
-                 AND StartTime = @Time AND Status <> 'Cancelled')
-        PRINT N'الوقت محجوز';
-    ELSE
-        INSERT INTO Appointments (PatientID, DoctorID, AppointmentDate, StartTime)
-        VALUES (@PatientID, @DoctorID, @Date, @Time);
-GO
-
-EXEC BookAppointment 14, 6, '2027-01-10', '10:00';
-EXEC BookAppointment 2, 6, '2027-01-10', '10:00';
-GO
-
-SELECT p.FirstName AS Patient, d.FirstName AS Doctor, a.AppointmentDate
-FROM Appointments a
-JOIN Patients p ON a.PatientID = p.PatientID
-JOIN Doctors d  ON a.DoctorID = d.DoctorID;
-
-SELECT d.FirstName, a.AppointmentDate
-FROM Doctors d
-LEFT JOIN Appointments a ON d.DoctorID = a.DoctorID;
-
-SELECT r.AppointmentID, m.MedicineName, r.Quantity
-FROM Prescriptions r
-JOIN Medicines m ON r.MedicineID = m.MedicineID;
-
-SELECT DoctorID, COUNT(*) AS Total
-FROM Appointments
-GROUP BY DoctorID;
-
-SELECT Status, SUM(TotalAmount) AS Total
-FROM Invoices
-GROUP BY Status;
-
-SELECT DoctorID, COUNT(*) AS Total
-FROM Appointments
-GROUP BY DoctorID
-HAVING COUNT(*) > 5;
-
-SELECT FirstName, LastName FROM Doctors
-WHERE DoctorID NOT IN (SELECT DoctorID FROM Appointments);
-
-SELECT MedicineName, UnitPrice FROM Medicines
-WHERE UnitPrice > (SELECT AVG(UnitPrice) FROM Medicines);
-GO
-
-BEGIN TRANSACTION;
-    INSERT INTO Appointments (PatientID, DoctorID, AppointmentDate, StartTime)
-    VALUES (11, 1, '2027-01-11', '09:00');
-    INSERT INTO Invoices (AppointmentID, TotalAmount)
-    VALUES (SCOPE_IDENTITY(), 50);
-COMMIT;
-GO
-
-CREATE USER reception WITHOUT LOGIN;
-GRANT SELECT, INSERT ON Appointments TO reception;
-GRANT SELECT ON Patients TO reception;
-DENY DELETE ON Invoices TO reception;
-REVOKE INSERT ON Appointments FROM reception;
+INSERT INTO Invoices (AppointmentID, IssueDate, TotalAmount, Status, PaymentDate, PaymentMethod) VALUES
+(1, '2026-10-04', 60.00, 'Paid', '2026-10-04', 'Card'),
+(2, '2026-10-05', 122.00, 'Paid', '2026-10-05', 'Insurance'),
+(3, '2026-10-06', 90.00, 'Paid', '2026-10-06', 'Cash'),
+(4, '2026-10-07', 157.00, 'Unpaid', NULL, NULL),
+(5, '2026-10-11', 116.00, 'Paid', '2026-10-11', 'Insurance'),
+(6, '2026-10-12', 112.00, 'Paid', '2026-10-12', 'Cash'),
+(7, '2026-10-13', 174.00, 'Paid', '2026-10-13', 'Card'),
+(8, '2026-10-14', 94.00, 'Unpaid', NULL, NULL),
+(9, '2026-10-18', 80.00, 'Paid', '2026-10-18', 'Cash'),
+(10, '2026-10-19', 120.00, 'Paid', '2026-10-19', 'Card'),
+(11, '2026-10-25', 120.00, 'Paid', '2026-10-25', 'Insurance'),
+(12, '2026-10-26', 86.00, 'Paid', '2026-10-26', 'Cash'),
+(13, '2026-11-01', 188.00, 'Unpaid', NULL, NULL),
+(14, '2026-11-03', 120.00, 'Paid', '2026-11-03', 'Insurance'),
+(15, '2026-11-08', 90.00, 'Unpaid', NULL, NULL),
+(16, '2026-11-10', 109.00, 'Paid', '2026-11-10', 'Card'),
+(17, '2026-11-15', 120.00, 'Unpaid', NULL, NULL),
+(18, '2026-11-17', 160.00, 'Paid', '2026-11-17', 'Cash'),
+(20, '2026-11-24', 100.00, 'Paid', '2026-11-24', 'Card');
 GO
