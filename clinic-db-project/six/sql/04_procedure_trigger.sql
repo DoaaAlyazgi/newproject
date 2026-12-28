@@ -8,7 +8,8 @@ CREATE PROCEDURE BookAppointment
 AS
     IF EXISTS (SELECT * FROM Appointments
                WHERE DoctorID = @DoctorID AND AppointmentDate = @Date
-                 AND StartTime = @Time AND Status <> 'Cancelled')
+                 AND Status <> 'Cancelled'
+                 AND ABS(DATEDIFF(MINUTE, StartTime, @Time)) < 30)
         PRINT N'الوقت محجوز';
     ELSE
         INSERT INTO Appointments (PatientID, DoctorID, AppointmentDate, StartTime)
@@ -16,7 +17,7 @@ AS
 GO
 
 EXEC BookAppointment 14, 6, '2027-01-10', '10:00';
-EXEC BookAppointment 2, 6, '2027-01-10', '10:00';
+EXEC BookAppointment 2, 6, '2027-01-10', '10:15';
 GO
 
 -- Trigger: reduce stock when a medicine is given

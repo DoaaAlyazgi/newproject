@@ -28,11 +28,12 @@ FROM Appointments
 GROUP BY DoctorID;
 
 -- Revenue per specialty
-SELECT d.Specialty, SUM(i.TotalAmount) AS Total, AVG(i.TotalAmount) AS Average
+SELECT s.SpecialtyName, SUM(i.TotalAmount) AS Total, AVG(i.TotalAmount) AS Average
 FROM Invoices i
 JOIN Appointments a ON i.AppointmentID = a.AppointmentID
 JOIN Doctors d ON a.DoctorID = d.DoctorID
-GROUP BY d.Specialty;
+JOIN Specialties s ON d.SpecialtyID = s.SpecialtyID
+GROUP BY s.SpecialtyName;
 
 -- Doctors with more than 5 appointments
 SELECT DoctorID, COUNT(*) AS Total

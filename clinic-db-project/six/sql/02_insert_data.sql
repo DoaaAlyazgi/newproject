@@ -20,19 +20,31 @@ INSERT INTO Patients (NationalID, FirstName, LastName, Gender, BirthDate, Phone,
 ('400101918', N'تالا', N'رضوان', 'F', '1995-03-28', '0597100214', N'جباليا', NULL, '2026-06-16'),
 ('400102055', N'أنس', N'فارس', 'M', '2007-07-07', '0597100215', N'غزة', 'O+', '2026-07-17');
 
-INSERT INTO Doctors (FirstName, LastName, Phone, Email, Specialty, Fee, HireDate) VALUES
-(N'أحمد', N'النجار', '0599000101', 'doctor1@clinic.example', N'طب عام', 50.00, '2019-02-02'),
-(N'سارة', N'الخطيب', '0599000102', 'doctor2@clinic.example', N'طب الأطفال', 70.00, '2020-03-03'),
-(N'محمود', N'عوض', '0599000103', 'doctor3@clinic.example', N'القلب', 120.00, '2021-04-04'),
-(N'ليلى', N'حمدان', '0599000104', 'doctor4@clinic.example', N'الجلدية', 80.00, '2022-05-05'),
-(N'خالد', N'الشوا', '0599000105', 'doctor5@clinic.example', N'العظام', 100.00, '2023-06-06'),
-(N'رنا', N'مقداد', '0599000106', 'doctor6@clinic.example', N'العيون', 90.00, '2018-07-07'),
-(N'يوسف', N'العكلوك', '0599000107', 'doctor7@clinic.example', N'الأسنان', 60.00, '2019-08-08'),
-(N'هبة', N'أبو ندى', '0599000108', 'doctor8@clinic.example', N'النسائية والتوليد', 100.00, '2020-09-09'),
-(N'إياد', N'البيطار', '0599000109', 'doctor9@clinic.example', N'الأنف والأذن والحنجرة', 80.00, '2021-10-10'),
-(N'نور', N'الحلو', '0599000110', 'doctor10@clinic.example', N'الأعصاب', 130.00, '2022-11-11'),
-(N'سامي', N'زقوت', '0599000111', 'doctor11@clinic.example', N'طب عام', 40.00, '2023-12-12'),
-(N'دينا', N'الأغا', '0599000112', 'doctor12@clinic.example', N'القلب', 110.00, '2018-01-13');
+INSERT INTO Specialties (SpecialtyName) VALUES
+(N'طب عام'),
+(N'طب الأطفال'),
+(N'القلب'),
+(N'الجلدية'),
+(N'العظام'),
+(N'العيون'),
+(N'الأسنان'),
+(N'النسائية والتوليد'),
+(N'الأنف والأذن والحنجرة'),
+(N'الأعصاب');
+
+INSERT INTO Doctors (FirstName, LastName, Phone, Email, SpecialtyID, Fee, HireDate) VALUES
+(N'أحمد', N'النجار', '0599000101', 'doctor1@clinic.example', 1, 50.00, '2019-02-02'),
+(N'سارة', N'الخطيب', '0599000102', 'doctor2@clinic.example', 2, 70.00, '2020-03-03'),
+(N'محمود', N'عوض', '0599000103', 'doctor3@clinic.example', 3, 120.00, '2021-04-04'),
+(N'ليلى', N'حمدان', '0599000104', 'doctor4@clinic.example', 4, 80.00, '2022-05-05'),
+(N'خالد', N'الشوا', '0599000105', 'doctor5@clinic.example', 5, 100.00, '2023-06-06'),
+(N'رنا', N'مقداد', '0599000106', 'doctor6@clinic.example', 6, 90.00, '2018-07-07'),
+(N'يوسف', N'العكلوك', '0599000107', 'doctor7@clinic.example', 7, 60.00, '2019-08-08'),
+(N'هبة', N'أبو ندى', '0599000108', 'doctor8@clinic.example', 8, 100.00, '2020-09-09'),
+(N'إياد', N'البيطار', '0599000109', 'doctor9@clinic.example', 9, 80.00, '2021-10-10'),
+(N'نور', N'الحلو', '0599000110', 'doctor10@clinic.example', 10, 130.00, '2022-11-11'),
+(N'سامي', N'زقوت', '0599000111', 'doctor11@clinic.example', 1, 40.00, '2023-12-12'),
+(N'دينا', N'الأغا', '0599000112', 'doctor12@clinic.example', 3, 110.00, '2018-01-13');
 
 INSERT INTO Appointments (PatientID, DoctorID, AppointmentDate, StartTime, Status, Reason, Diagnosis) VALUES
 (1, 1, '2026-10-04', '08:00', 'Completed', N'ألم في الرأس', N'صداع توتري'),
