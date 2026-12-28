@@ -1,7 +1,4 @@
-﻿-- مشروع قاعدة بيانات عيادة (6 جداول)
--- شغل الملف كله مرة واحدة
-
-USE master;
+﻿USE master;
 GO
 DROP DATABASE IF EXISTS Clinic6;
 GO
@@ -9,8 +6,6 @@ CREATE DATABASE Clinic6;
 GO
 USE Clinic6;
 GO
-
--- ========== 1) الجداول ==========
 
 CREATE TABLE Patients (
     PatientID INT IDENTITY PRIMARY KEY,
@@ -74,8 +69,6 @@ CREATE TABLE Invoices (
 );
 GO
 
--- ========== 2) المحفز: صرف الدوا بينقص المخزون ==========
-
 CREATE TRIGGER trg_Stock ON Prescriptions AFTER INSERT
 AS
     UPDATE Medicines
@@ -83,8 +76,6 @@ AS
         (SELECT SUM(Quantity) FROM inserted WHERE inserted.MedicineID = Medicines.MedicineID)
     WHERE MedicineID IN (SELECT MedicineID FROM inserted);
 GO
-
--- ========== 3) البيانات ==========
 
 INSERT INTO Patients (NationalID, FirstName, LastName, Gender, BirthDate, Phone, City, BloodType, RegistrationDate) VALUES
 ('400100137', N'محمد', N'عبد الله', 'M', '1985-03-12', '0597100201', N'غزة', 'A+', '2026-02-03'),
@@ -202,8 +193,6 @@ INSERT INTO Invoices (AppointmentID, IssueDate, TotalAmount, Status) VALUES
 (20, '2026-11-24', 100.00, 'Paid');
 GO
 
--- ========== 4) العروض ==========
-
 CREATE VIEW v_Schedule AS
 SELECT d.FirstName AS Doctor, p.FirstName AS Patient, a.AppointmentDate, a.StartTime, a.Status
 FROM Appointments a
@@ -219,12 +208,8 @@ JOIN Patients p ON a.PatientID = p.PatientID
 WHERE i.Status = 'Unpaid';
 GO
 
--- ========== 5) الفهرس: البحث بالتاريخ أكثر شي متكرر ==========
-
 CREATE INDEX IX_AppointmentDate ON Appointments (AppointmentDate);
 GO
-
--- ========== 6) الإجراء المخزن: حجز موعد ==========
 
 CREATE PROCEDURE BookAppointment
     @PatientID INT, @DoctorID INT, @Date DATE, @Time TIME(0)
@@ -238,54 +223,42 @@ AS
         VALUES (@PatientID, @DoctorID, @Date, @Time);
 GO
 
-EXEC BookAppointment 14, 6, '2027-01-10', '10:00';   -- ينحجز
-EXEC BookAppointment 2, 6, '2027-01-10', '10:00';    -- يرفض
+EXEC BookAppointment 14, 6, '2027-01-10', '10:00';
+EXEC BookAppointment 2, 6, '2027-01-10', '10:00';
 GO
 
--- ========== 7) الاستعلامات ==========
-
--- JOIN 1: المريض والطبيب لكل موعد
 SELECT p.FirstName AS Patient, d.FirstName AS Doctor, a.AppointmentDate
 FROM Appointments a
 JOIN Patients p ON a.PatientID = p.PatientID
 JOIN Doctors d  ON a.DoctorID = d.DoctorID;
 
--- JOIN 2: كل الأطباء حتى اللي ما عندهم مواعيد
 SELECT d.FirstName, a.AppointmentDate
 FROM Doctors d
 LEFT JOIN Appointments a ON d.DoctorID = a.DoctorID;
 
--- JOIN 3: الأدوية المصروفة بكل موعد
 SELECT r.AppointmentID, m.MedicineName, r.Quantity
 FROM Prescriptions r
 JOIN Medicines m ON r.MedicineID = m.MedicineID;
 
--- تجميع 1: عدد المواعيد لكل طبيب
 SELECT DoctorID, COUNT(*) AS Total
 FROM Appointments
 GROUP BY DoctorID;
 
--- تجميع 2: مجموع الفواتير حسب الحالة
 SELECT Status, SUM(TotalAmount) AS Total
 FROM Invoices
 GROUP BY Status;
 
--- تجميع 3: الأطباء اللي عندهم أكثر من 5 مواعيد
 SELECT DoctorID, COUNT(*) AS Total
 FROM Appointments
 GROUP BY DoctorID
 HAVING COUNT(*) > 5;
 
--- استعلام فرعي 1: الأطباء اللي ما عندهم ولا موعد
 SELECT FirstName, LastName FROM Doctors
 WHERE DoctorID NOT IN (SELECT DoctorID FROM Appointments);
 
--- استعلام فرعي 2: الأدوية الأغلى من المعدل
 SELECT MedicineName, UnitPrice FROM Medicines
 WHERE UnitPrice > (SELECT AVG(UnitPrice) FROM Medicines);
 GO
-
--- ========== 8) المعاملة: موعد وفاتورته مع بعض ==========
 
 BEGIN TRANSACTION;
     INSERT INTO Appointments (PatientID, DoctorID, AppointmentDate, StartTime)
@@ -294,8 +267,6 @@ BEGIN TRANSACTION;
     VALUES (SCOPE_IDENTITY(), 50);
 COMMIT;
 GO
-
--- ========== 9) الصلاحيات ==========
 
 CREATE USER reception WITHOUT LOGIN;
 GRANT SELECT, INSERT ON Appointments TO reception;
