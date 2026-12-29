@@ -22,5 +22,5 @@ CREATE USER reception WITHOUT LOGIN;
 GRANT SELECT, INSERT ON Appointments TO reception;
 GRANT SELECT ON Patients TO reception;
 DENY DELETE ON Invoices TO reception;
-REVOKE INSERT ON Appointments FROM reception;
+REVOKE SELECT ON Patients FROM reception;
 GO
