@@ -3,7 +3,7 @@
 USE Clinic6;
 GO
 
-CREATE PROCEDURE BookAppointment
+CREATE PROCEDURE AddAppointment
     @PatientID INT, @DoctorID INT, @Date DATE, @Time TIME(0)
 AS
     IF EXISTS (SELECT * FROM Appointments
@@ -16,13 +16,13 @@ AS
         VALUES (@PatientID, @DoctorID, @Date, @Time);
 GO
 
-EXEC BookAppointment 14, 6, '2027-01-10', '10:00';
-EXEC BookAppointment 2, 6, '2027-01-10', '10:15';
+EXEC AddAppointment 14, 6, '2027-01-10', '10:00';
+EXEC AddAppointment 2, 6, '2027-01-10', '10:15';
 GO
 
 -- Triggers: reduce stock, and mark an invoice as paid
 
-CREATE TRIGGER trg_Stock ON Prescriptions AFTER INSERT
+CREATE TRIGGER UpdateStock ON Prescriptions AFTER INSERT
 AS
     UPDATE Medicines
     SET StockQuantity = StockQuantity -
@@ -30,7 +30,7 @@ AS
     WHERE MedicineID IN (SELECT MedicineID FROM inserted);
 GO
 
-CREATE TRIGGER trg_Invoice ON Invoices AFTER UPDATE
+CREATE TRIGGER PayInvoice ON Invoices AFTER UPDATE
 AS
     UPDATE Invoices
     SET Status = 'Paid'
